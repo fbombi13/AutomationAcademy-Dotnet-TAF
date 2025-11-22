@@ -188,7 +188,7 @@ The framework uses `appsettings.json` files to manage environment-specific confi
 1. **Clone the repository**
    ```bash
    git clone https://github.com/fbombi13/AutomationAcademy-Dotnet-TAF.git
-   cd Novice
+   cd AutomationAcademy-Dotnet-TAF/Novice
    ```
 
 2. **Restore dependencies**
