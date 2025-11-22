@@ -1,18 +1,36 @@
+using System.Collections.Concurrent;
 using Microsoft.Extensions.Configuration;
 
 namespace Novice.Core;
 
 /// <summary>
-/// Provides centralized configuration management for the application
+/// Provides centralized configuration management for the application using Singleton pattern
 /// </summary>
-public static class ConfigurationHelper
+public sealed class ConfigurationHelper
 {
+    private static readonly ConcurrentDictionary<string, Lazy<IConfiguration>> _configurations = new();
+    private static readonly object _lock = new();
+
+    private ConfigurationHelper() { }
+
     /// <summary>
     /// Builds and returns the application configuration from appsettings files
+    /// Uses lazy initialization and caching per environment
     /// </summary>
     /// <param name="environment">Environment name (Development, Test, Production). Defaults to Test.</param>
     /// <returns>Configured IConfiguration instance</returns>
     public static IConfiguration BuildConfiguration(string environment = "Test")
+    {
+        return _configurations.GetOrAdd(
+            environment,
+            env => new Lazy<IConfiguration>(() => BuildConfigurationInternal(env))
+        ).Value;
+    }
+
+    /// <summary>
+    /// Internal method to build configuration
+    /// </summary>
+    private static IConfiguration BuildConfigurationInternal(string environment)
     {
         var builder = new ConfigurationBuilder()
             .SetBasePath(Directory.GetCurrentDirectory())
@@ -47,5 +65,22 @@ public static class ConfigurationHelper
     {
         var config = BuildConfiguration(environment);
         return config.GetSection(sectionName);
+    }
+
+    /// <summary>
+    /// Clears the configuration cache for a specific environment or all environments
+    /// Useful for testing or when configuration files change
+    /// </summary>
+    /// <param name="environment">Environment name to clear, or null to clear all</param>
+    public static void ClearCache(string? environment = null)
+    {
+        if (environment != null)
+        {
+            _configurations.TryRemove(environment, out _);
+        }
+        else
+        {
+            _configurations.Clear();
+        }
     }
 }
